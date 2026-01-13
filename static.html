@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSN Gatepass System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/appwrite@13.0.1"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Space Grotesk', sans-serif; background: #000000; color: #07c917; line-height: 1.5; overflow-x: hidden; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .header { padding: 24px 0; border-bottom: 1px solid rgba(38, 19, 19, 0.06); background: rgba(18, 11, 38, 0.8); backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 100; }
+        .nav { display: flex; justify-content: space-between; align-items: center; }
+        .brand { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+        .brand-dot { width: 8px; height: 8px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-radius: 50%; animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .network-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #71717a; }
+        .status-dot { width: 6px; height: 6px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 10px #22c55e; }
+        .hero { padding: 80px 0 60px; position: relative; }
+        .hero::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 600px; height: 600px; background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%); filter: blur(80px); pointer-events: none; }
+        .hero-content { text-align: center; position: relative; }
+        h1 { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 700; margin-bottom: 16px; letter-spacing: -0.04em; background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .hero p { font-size: 16px; color: #71717a; max-width: 500px; margin: 0 auto; }
+        .main { padding-bottom: 100px; }
+        .tabs { display: flex; gap: 4px; margin-bottom: 40px; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 4px; background: rgba(255, 255, 255, 0.02); }
+        .tab { flex: 1; padding: 12px 20px; background: transparent; border: none; font-size: 14px; font-weight: 600; color: #71717a; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+        .tab:hover { color: #e4e4e7; background: rgba(255, 255, 255, 0.03); }
+        .tab.active { background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.2); }
+        .panel { display: none; }
+        .panel.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .card { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 16px; padding: 32px; backdrop-filter: blur(10px); }
+        .form-section { display: grid; gap: 24px; }
+        label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.05em; }
+        input, select { width: 100%; padding: 14px 16px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; color: #e4e4e7; font-size: 15px; font-family: inherit; transition: all 0.2s; }
+        input:focus, select:focus { outline: none; border-color: rgba(59, 130, 246, 0.5); background: rgba(255, 255, 255, 0.05); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        input::placeholder { color: #52525b; }
+        select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%2371717a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; padding-right: 40px; }
+        .datetime-group { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        input[type="datetime-local"] { width: 100%; padding: 14px 16px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; color: #e4e4e7; font-size: 15px; font-family: inherit; transition: all 0.2s; cursor: pointer; }
+        input[type="datetime-local"]:focus { outline: none; border-color: rgba(59, 130, 246, 0.5); background: rgba(255, 255, 255, 0.05); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+        .btn { width: 100%; padding: 16px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border: none; border-radius: 10px; color: white; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: inherit; position: relative; overflow: hidden; }
+        .btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent); transition: left 0.5s; }
+        .btn:hover::before { left: 100%; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3); }
+        .btn:active { transform: translateY(0); }
+        .btn-success { background: linear-gradient(135deg, #22c55e, #10b981); }
+        .btn-success:hover { box-shadow: 0 10px 30px rgba(34, 197, 94, 0.3); }
+        .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-warning:hover { box-shadow: 0 10px 30px rgba(245, 158, 11, 0.3); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+        .alert { margin-top: 24px; padding: 16px; border-radius: 10px; font-size: 14px; border: 1px solid; display: none; }
+        .alert.show { display: block; animation: slideDown 0.3s; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .alert-success { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.3); color: #22c55e; }
+        .alert-error { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); color: #ef4444; }
+        .pass-list { max-height: 600px; overflow-y: auto; margin-top: 32px; }
+        .pass-list::-webkit-scrollbar { width: 6px; }
+        .pass-list::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+        .pass-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+        .pass-item { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 20px; margin-bottom: 12px; transition: all 0.2s; }
+        .pass-item:hover { border-color: rgba(59, 130, 246, 0.3); transform: translateX(4px); }
+        .pass-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+        .pass-id { font-size: 12px; color: #71717a; font-family: monospace; }
+        .badge { padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+        .badge-approved { background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+        .badge-pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .pass-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; font-size: 13px; }
+        .pass-field label { font-size: 11px; color: #52525b; margin-bottom: 4px; }
+        .pass-field div { color: #e4e4e7; }
+        .empty { text-align: center; padding: 60px 20px; color: #52525b; }
+        .delete-btn { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer; transition: all 0.2s; margin-left: 8px; }
+        .delete-btn:hover { background: rgba(239, 68, 68, 0.25); border-color: rgba(239, 68, 68, 0.5); }
+        .delete-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        @media (max-width: 768px) {
+            .datetime-group { grid-template-columns: 1fr; }
+            .pass-grid { grid-template-columns: 1fr; }
+            .tabs { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <nav class="nav">
+                <div class="brand">
+                    <div class="brand-dot"></div>
+                    SSN
+                </div>
+                <div class="network-status">
+                    <div class="status-dot"></div>
+                    ACTIVE
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <section class="hero">
+            <div class="hero-content">
+                <h1>FOR HOSTELLORS BY HOSTELLOR</h1>
+                <p>No notification to warden or mentor. Very secure. Stay safe!!!</p>
+            </div>
+        </section>
+
+        <main class="main">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab(0)">Approve</button>
+                <button class="tab" onclick="switchTab(1)">Create</button>
+                <button class="tab" onclick="switchTab(2)">History</button>
+            </div>
+
+            <div class="panel active" id="panel-0">
+                <div class="card">
+                    <div class="form-section">
+                        <div>
+                            <label>Student ID</label>
+                            <input type="text" id="approve-id" placeholder="Enter student ID">
+                        </div>
+                        <button class="btn btn-success" onclick="approvePass()">Approve Pending Requests</button>
+                    </div>
+                    <div id="approve-alert" class="alert"></div>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-1">
+                <div class="card">
+                    <div class="form-section">
+                        <div>
+                            <label>Student ID</label>
+                            <input type="text" id="create-id" placeholder="Enter student ID">
+                        </div>
+                        <div>
+                            <label>Pass Type</label>
+                            <select id="pass-type">
+                                <option value="eveningOutPass">Evening Out Pass</option>
+                                <option value="weekendPass">Weekend Pass</option>
+                                <option value="workingDayPass">Working Day Pass</option>
+                                <option value="holidayPass">Holiday Pass</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Destination</label>
+                            <input type="text" id="destination" placeholder="e.g., Home, Chennai">
+                        </div>
+                        <div>
+                            <label>Start Date & Time</label>
+                            <input type="datetime-local" id="start-datetime">
+                        </div>
+                        <div>
+                            <label>End Date & Time</label>
+                            <input type="datetime-local" id="end-datetime">
+                        </div>
+                        <div>
+                            <label>Purpose</label>
+                            <input type="text" id="purpose" placeholder="Reason for gatepass">
+                        </div>
+                        <button class="btn btn-warning" onclick="createPass()">Create & Approve</button>
+                    </div>
+                    <div id="create-alert" class="alert"></div>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-2">
+                <div class="card">
+                    <div class="form-section">
+                        <div>
+                            <label>Student ID</label>
+                            <input type="text" id="history-id" placeholder="Enter student ID">
+                        </div>
+                        <button class="btn" onclick="loadHistory()">View History</button>
+                    </div>
+                    <div id="pass-list" class="pass-list"></div>
+                    <div id="history-alert" class="alert"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Appwrite Configuration
+        const client = new Appwrite.Client()
+            .setEndpoint('https://hostelgatepass.ssn.edu.in/v1')
+            .setProject('ssn-gatepass-1');
+
+        const databases = new Appwrite.Databases(client);
+        const DATABASE_ID = 'ssndb';
+        const COLLECTION_ID = 'gatepassRequests';
+
+        function switchTab(index) {
+            document.querySelectorAll('.tab').forEach((tab, i) => {
+                tab.classList.toggle('active', i === index);
+            });
+            document.querySelectorAll('.panel').forEach((panel, i) => {
+                panel.classList.toggle('active', i === index);
+            });
+        }
+
+        function showAlert(id, msg, type) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.className = `alert alert-${type} show`;
+            setTimeout(() => el.classList.remove('show'), 5000);
+        }
+
+        async function approvePass() {
+            const btn = event.target;
+            const id = document.getElementById('approve-id').value.trim();
+            if (!id) return showAlert('approve-alert', 'Enter student ID', 'error');
+            
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = 'Processing...';
+            
+            try {
+                const response = await databases.listDocuments(
+                    DATABASE_ID,
+                    COLLECTION_ID,
+                    [
+                        Appwrite.Query.equal('students', id),
+                        Appwrite.Query.equal('status', 'pending')
+                    ]
+                );
+
+                if (response.documents.length === 0) {
+                    showAlert('approve-alert', `No pending requests found for Student ID: ${id}`, 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = original;
+                    return;
+                }
+
+                let approvedCount = 0;
+                for (const doc of response.documents) {
+                    const approvalData = {
+                        status: 'approved',
+                        wardenApproval: 'approved',
+                        mentorApproval: doc.requestType === 'workingDayPass' ? 'approved' : 'exempted',
+                        supervisorApproval: ['weekendPass', 'eveningOutPass', 'holidayPass'].includes(doc.requestType) ? 'approved' : 'exempted'
+                    };
+
+                    await databases.updateDocument(
+                        DATABASE_ID,
+                        COLLECTION_ID,
+                        doc.$id,
+                        approvalData
+                    );
+                    approvedCount++;
+                }
+
+                showAlert('approve-alert', `Successfully approved ${approvedCount} gatepass request(s)`, 'success');
+            } catch (err) {
+                console.error(err);
+                showAlert('approve-alert', err.message || 'Network error', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = original;
+            }
+        }
+
+        async function createPass() {
+            const btn = event.target;
+            const startDateTime = document.getElementById('start-datetime').value;
+            const endDateTime = document.getElementById('end-datetime').value;
+            
+            if (!startDateTime || !endDateTime) {
+                return showAlert('create-alert', 'Select start and end date/time', 'error');
+            }
+
+            const studentId = document.getElementById('create-id').value.trim();
+            const requestType = document.getElementById('pass-type').value;
+            const place = document.getElementById('destination').value.trim() || 'Home';
+            const purpose = document.getElementById('purpose').value.trim() || 'Personal';
+
+            if (!studentId) {
+                return showAlert('create-alert', 'Enter student ID', 'error');
+            }
+
+            const startDate = new Date(startDateTime);
+            const endDate = new Date(endDateTime);
+
+            if (endDate <= startDate) {
+                return showAlert('create-alert', 'End date must be after start date', 'error');
+            }
+
+            const durationDays = Math.max(Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)), 1);
+
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = 'Processing...';
+
+            try {
+                const gatepassData = {
+                    requestType: requestType,
+                    place: place,
+                    startDate: startDate.toISOString(),
+                    endDate: endDate.toISOString(),
+                    purpose: purpose,
+                    students: studentId,
+                    status: 'approved',
+                    wardenApproval: 'approved',
+                    mentorApproval: requestType === 'workingDayPass' ? 'approved' : 'exempted',
+                    supervisorApproval: ['weekendPass', 'eveningOutPass', 'holidayPass'].includes(requestType) ? 'approved' : 'exempted',
+                    numberOfDays: durationDays
+                };
+
+                await databases.createDocument(
+                    DATABASE_ID,
+                    COLLECTION_ID,
+                    Appwrite.ID.unique(),
+                    gatepassData
+                );
+
+                showAlert('create-alert', 'Fake gatepass created successfully', 'success');
+                
+                document.getElementById('create-id').value = '';
+                document.getElementById('destination').value = '';
+                document.getElementById('purpose').value = '';
+                document.getElementById('start-datetime').value = '';
+                document.getElementById('end-datetime').value = '';
+            } catch (err) {
+                console.error(err);
+                showAlert('create-alert', err.message || 'Network error', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = original;
+            }
+        }
+
+        async function deletePass(docId) {
+            if(!confirm('Are you sure you want to delete this gatepass? This cannot be undone.')) return;
+            
+            const btn = document.getElementById(`btn-del-${docId}`);
+            const originalText = btn.innerText;
+            btn.innerText = '...';
+            btn.disabled = true;
+
+            try {
+                await databases.deleteDocument(
+                    DATABASE_ID,
+                    COLLECTION_ID,
+                    docId
+                );
+                
+                showAlert('history-alert', 'Gatepass deleted successfully', 'success');
+                loadHistory(true);
+            } catch (err) {
+                console.error(err);
+                showAlert('history-alert', err.message || 'Failed to delete', 'error');
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function loadHistory(isReload = false) {
+            let btn = null;
+            if (!isReload) {
+                btn = event.target;
+            }
+            
+            const id = document.getElementById('history-id').value.trim();
+            if (!id) return showAlert('history-alert', 'Enter student ID', 'error');
+            
+            let original = '';
+            if (btn) {
+                original = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Loading...';
+            }
+            
+            try {
+                const response = await databases.listDocuments(
+                    DATABASE_ID,
+                    COLLECTION_ID,
+                    [Appwrite.Query.equal('students', id)]
+                );
+                
+                if (!response.documents || response.documents.length === 0) {
+                    document.getElementById('pass-list').innerHTML = 
+                        '<div class="empty">No gatepasses found</div>';
+                    return;
+                }
+
+                document.getElementById('pass-list').innerHTML = response.documents.map(p => {
+                    const startDate = new Date(p.startDate);
+                    const endDate = new Date(p.endDate);
+                    const options = { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric', 
+                        hour: '2-digit', 
+                        minute: '2-digit',
+                        hour12: true 
+                    };
+                    
+                    return `
+                    <div class="pass-item">
+                        <div class="pass-header">
+                            <div class="pass-id">${p.$id}</div>
+                            <div style="display: flex; align-items: center;">
+                                <div class="badge badge-${p.status}">${p.status}</div>
+                                <button id="btn-del-${p.$id}" onclick="deletePass('${p.$id}')" class="delete-btn">DELETE</button>
+                            </div>
+                        </div>
+                        <div class="pass-grid">
+                            <div class="pass-field">
+                                <label>TYPE</label>
+                                <div>${p.requestType.replace(/([A-Z])/g, ' $1').trim()}</div>
+                            </div>
+                            <div class="pass-field">
+                                <label>DESTINATION</label>
+                                <div>${p.place}</div>
+                            </div>
+                            <div class="pass-field">
+                                <label>START</label>
+                                <div>${startDate.toLocaleString('en-US', options)}</div>
+                            </div>
+                            <div class="pass-field">
+                                <label>END</label>
+                                <div>${endDate.toLocaleString('en-US', options)}</div>
+                            </div>
+                            <div class="pass-field">
+                                <label>PURPOSE</label>
+                                <div>${p.purpose || 'N/A'}</div>
+                            </div>
+                            <div class="pass-field">
+                                <label>WARDEN</label>
+                                <div>${p.wardenApproval}</div>
+                            </div>
+                            <div class="pass-field">
+                                <label>MENTOR</label>
+                                <div>${p.mentorApproval || 'N/A'}</div>
+                            </div>
+                            <div class="pass-field">
+                                <label>SUPERVISOR</label>
+                                <div>${p.supervisorApproval || 'N/A'}</div>
+                            </div>
+                        </div>
+                    </div>
+                `}).join('');
+            } catch (err) {
+                console.error(err);
+                showAlert('history-alert', err.message || 'Network error', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = original;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
